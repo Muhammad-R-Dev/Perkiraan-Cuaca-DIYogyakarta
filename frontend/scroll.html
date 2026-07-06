@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Scroll Animation Deconstruction with Scroll-Animation API</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;900&display=swap" rel="stylesheet"> 
+    <link rel="stylesheet" href="https://public.codepenassets.com/css/normalize-5.0.0.min.css">
+    
+    <style>
+      @keyframes stroke {
+        from {
+          stroke-dashoffset: 5414.29; /* Typo diperbaiki di sini */
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes colorFade {
+        to {
+          background-Color: #b2cbeb;
+        }
+      }
+      @keyframes reveal {
+        from {
+          clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0% 100%);
+          opacity: 0;
+        }
+      }
+      @keyframes scaleIn {
+        from {
+          opacity: 0;
+          scale: 0.2;
+        }
+      }
+      @keyframes revealText {
+        from {
+          clip-path: polygon(0 0, 0% 0, 0% 100%, 0 100%);
+        }
+      }
+      html {
+        background-color: #205bad;
+        animation: colorFade linear forwards;
+        animation-timeline: scroll();
+      }
+      
+      body {
+        font-family: "Montserrat", sans-serif;
+        font-size: 100%;
+        font-weight: 400;
+        margin: 0;
+      }
+      
+      img {
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+        display: block;
+        height: auto;
+        max-width: 100%;
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: 10% 60%;
+      }
+      
+      .btn {
+        background-color: #205bad;
+        border-radius: 99px;
+        color: white;
+        display: block;
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        line-height: 42px;
+        height: 42px;
+        padding: 0 40px;
+        text-decoration: none;
+        transition: background-color 0.4s ease-out;
+        width: fit-content;
+      }
+      .btn:hover {
+        background-color: #de2870;
+      }
+      
+      .page-header {
+        align-items: center;
+        display: flex;
+        height: 100vh;
+        justify-content: center;
+      }
+      
+      #scroll-section {
+        container: inline-size;
+        display: grid;
+        position: relative;
+        min-height: 2700px;
+      }
+      
+      .line-svg {
+        grid-row: 1;
+        grid-column: 1;
+        height: calc(100% - 10rem);
+        min-width: 300px;
+        z-index: 1;
+      }
+      
+      .anim-overview-stroke {
+        stroke-dasharray: 5414.29;
+        stroke-dashoffset: 5414.29;
+        animation: stroke linear forwards;
+        animation-timeline: scroll();
+        animation-range: -10% 85%;
+      }
+      
+      .container {
+        grid-column: 1;
+        grid-row: 1;
+        margin: 0 auto;
+        max-width: 1272px;
+        z-index: 2;
+      }
+      
+      h1 {
+        color: white;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      
+      h2 {
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+        color: white;
+        font-size: 62px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        margin: 0;
+        padding-top: 72px;
+        position: relative;
+        width: 50%;
+        text-align: right;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        animation: revealText linear both;
+        animation-timeline: view();
+        animation-range: 25% 60%;
+      }
+      
+      .layout-container {
+        padding-top: 8rem;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+      }
+      
+      .box {
+        background-color: white;
+        color: #333;
+        padding: 4rem;
+        opacity: 1;
+        scale: 1;
+        animation: scaleIn linear both;
+        animation-timeline: view();
+        animation-range: 0% 40vh;
+      }
+      .box h3 {
+        font-size: 42px;
+        font-weight: 900;
+        line-spacing: 0.02em;
+        margin: 0 0 18px;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .box p {
+        font-size: 18px;
+        line-height: 1.25;
+        margin: 0 0 2em;
+      }
+      
+      .box-1 {
+        grid-column: 3/span 3;
+        grid-row: span 2;
+      }
+      
+      .image-1 {
+        grid-column: 1/span 2;
+        grid-row: 2/span 2;
+        margin-top: 100px;
+      }
+      
+      .image-2 {
+        align-self: end;
+        grid-column: 6/span 1;
+        grid-row: 5;
+      }
+      
+      .image-3 {
+        grid-column: 1/span 2;
+        justify-self: end;
+        margin-top: 3rem;
+      }
+      
+      .box-2 {
+        grid-column: 2/span 3;
+        margin-top: 3rem;
+        grid-row: span 2;
+      }
+      
+      .box-3 {
+        grid-column: 3/span 3;
+        margin-top: 8em;
+      }
+      
+      .box-4 {
+        grid-column: 1/span 3;
+        margin-top: 12rem;
+        margin-bottom: -5rem;
+      }
+      
+      .bottom {
+        height: 50vh;
+      }
+    </style>
+  </head>
+    
+  <body>
+    <header class="page-header">
+      <h1>Scroll down to trigger the animation</h1>
+    </header>
+    <section id="scroll-section">
+      <svg class="line-svg" role="presentational" preserveAspectRatio="xMidYMin slice" width="100%" fill="none" viewBox="-480 0 2300 2241">
+          <path class="anim-overview-stroke" stroke="#C7DBF4" stroke-width="160" d="M-841 100H584c124 0 225 101 225 225v0c0 124-101 225-225 225h-95a281 281 0 00-281 281v0c0 155 125 281 281 281h442c167 0 304 136 304 304v0c0 168-137 304-304 304H795a439 439 0 00-439 439v82" opacity=".45"></path>
+      </svg>
+      <div class="container">
+        <h2>Section Heading</h2>
+        <div class="layout-container">
+          <div class="box box-1">
+            <h3>Box Heading</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Tellus mauris a diam maecenas sed enim ut sem. Sapien pellentesque habitant morbi tristique senectus et netus et. Eget arcu dictum varius duis at. Orci ac auctor augue mauris augue neque gravida.</p>
+            <a href="#" class="btn">Find out more</a>
+          </div>
+          <img class="image-1" src="https://assets.codepen.io/732/matthew-deltoro-LdFvvpjnB2A-unsplash-800.jpg" width="400" height="400" />
+          <div class="box box-2">
+            <h3>Box Heading</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Tellus mauris a diam maecenas sed enim ut sem. Sapien pellentesque habitant morbi tristique senectus et netus et. Eget arcu dictum varius duis at. Orci ac auctor augue mauris augue neque gravida.</p>
+            <a href="#" class="btn">Find out more</a>
+          </div>
+          <img class="image-2" src="https://assets.codepen.io/732/viviana-rishe-6fNZ7QtXiCs-unsplash-800.jpg" width="400" height="600"/>
+          <div class="box box-3">
+            <h3>Box Heading</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Tellus mauris a diam maecenas sed enim ut sem. Sapien pellentesque habitant morbi tristique senectus et netus et. Eget arcu dictum varius duis at. Orci ac auctor augue mauris augue neque gravida.</p>
+            <a href="#" class="btn">Find out more</a>
+          </div>
+          <img src="https://assets.codepen.io/732/colton-sturgeon-FiCPutl_aog-unsplash-800.jpg" class="image-3" width="400" height="400"/>
+          <div class="box box-4">
+            <h3>Box Heading</h3>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Tellus mauris a diam maecenas sed enim ut sem. Sapien pellentesque habitant morbi tristique senectus et netus et. Eget arcu dictum varius duis at. Orci ac auctor augue mauris augue neque gravida.</p>
+            <a href="#" class="btn">Find out more</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="bottom"></section>
+    <script src='https://flackr.github.io/scroll-timeline/dist/scroll-timeline.js'></script>
+  </body>
+  
+</html>

@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JogjaWeather | No more rainy surprises.</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js & Material Icons CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js untuk visualisasi data bervariasi -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+    <!-- SheetJS (xlsx) untuk fitur export data ke Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "primary": "#006e2f",
+                        "surface-container": "#e5eeff",
+                        "secondary-fixed": "#d8e2ff",
+                        "on-tertiary": "#ffffff",
+                        "inverse-surface": "#213145",
+                        "on-surface": "#0b1c30",
+                        "on-tertiary-fixed": "#131e19",
+                        "surface-variant": "#d3e4fe",
+                        "primary-fixed": "#6bff8f",
+                        "on-error": "#ffffff",
+                        "tertiary": "#55615a",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-secondary-fixed": "#001a42",
+                        "on-primary-container": "#004b1e",
+                        "on-primary": "#ffffff",
+                        "inverse-on-surface": "#eaf1ff",
+                        "background": "#ffffff",
+                        "surface": "#ffffff",
+                        "on-primary-fixed": "#002109",
+                        "on-error-container": "#93000a",
+                        "surface-container-low": "#f8f9ff",
+                        "tertiary-container": "#a2afa7",
+                        "surface-dim": "#cbdbf5",
+                        "outline-variant": "#bccbb9",
+                        "on-surface-variant": "#3d4a3d",
+                        "on-primary-fixed-variant": "#005321",
+                        "tertiary-fixed": "#d9e6dd",
+                        "primary-fixed-dim": "#4ae176",
+                        "on-secondary-fixed-variant": "#004395",
+                        "surface-container-high": "#dce9ff",
+                        "on-secondary-container": "#fefcff",
+                        "on-tertiary-fixed-variant": "#3e4943",
+                        "tertiary-fixed-dim": "#bdcac1",
+                        "on-tertiary-container": "#37433c",
+                        "on-background": "#0b1c30",
+                        "primary-container": "#22c55e",
+                        "surface-bright": "#ffffff",
+                        "secondary": "#3b82f6",
+                        "on-secondary": "#ffffff",
+                        "outline": "#6d7b6c",
+                        "surface-tint": "#006e2f",
+                        "surface-container-highest": "#d3e4fe",
+                        "secondary-container": "#2170e4",
+                        "inverse-primary": "#4ae176",
+                        "error-container": "#ffdad6"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-desktop": "64px",
+                        "gutter": "24px",
+                        "xl": "48px",
+                        "sm": "8px",
+                        "margin-mobile": "16px",
+                        "base": "4px",
+                        "md": "16px",
+                        "xs": "4px",
+                        "lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "title-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "display-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "title-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+      .card-hover:hover { transform: translateY(-2px); }
+      .low-elevation-card {
+        box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.05);
+        transition: all 0.2s ease-in-out;
+      }
+      .low-elevation-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0px 8px 18px rgba(0, 0, 0, 0.08);
+      }
+      .map-container {
+        background-image: radial-gradient(#e5eeff 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      * { padding: 0; margin: 0; box-sizing: border-box; }
+      body { font-family: "Inter", sans-serif; }
+      .widget-card {
+        background-color: white;
+        border-radius: 1rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(239, 246, 255, 0.5);
+        padding: 1.5rem;
+      }
+      .container {
+        min-height: 100vh;
+        height: 100vh;
+        width: 100%;
+        background-color: #1e293b;
+        background-image: linear-gradient(135deg, #1e293b 0%, #0f172a 74%);
+        overflow: hidden;
+        transform-style: preserve-3d;
+      }
+      .navbar {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%;
+        z-index: 50;
+        height: 5rem;
+        background: transparent;
+      }
+      .menu {
+        max-width: 100%;
+        width: 100%;
+        margin: 0 auto;
+        padding: 0 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .logo {
+        font-size: 1.1rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        line-height: 5rem;
+        cursor: pointer;
+        color: #0b1c30;
+      }
+      .hamburger-menu {
+        height: 5rem;
+        width: 3rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+      }
+      .bar {
+        width: 1.9rem;
+        height: 2px;
+        border-radius: 2px;
+        background-color: #0b1c30;
+        transition: 0.5s;
+        position: relative;
+      }
+      .bar:before, .bar:after {
+        content: "";
+        position: absolute;
+        width: inherit;
+        height: inherit;
+        background-color: #0b1c30;
+        transition: 0.5s;
+      }
+      .bar:before { transform: translateY(-9px); }
+      .bar:after { transform: translateY(9px); }
+      .main-container { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+      .main {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        left: 0;
+        z-index: 5;
+        overflow: hidden;
+        transform-origin: left;
+        transform-style: preserve-3d;
+        transition: 0.5s;
+        background-color: #ffffff;
+        color: #0b1c30;
+      }
+      .page-content-scrollable { height: 100vh; overflow-y: auto; }
+      /* Navbar mengambang transparan di atas semua halaman — tanpa strip pemisah */
+      .navbar { background: transparent; }
+      .navbar .logo,
+      .navbar .bar,
+      .navbar .bar:before,
+      .navbar .bar:after { filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35)); }
+      .container.active .bar { transform: rotate(360deg); background-color: transparent; }
+      .container.active .bar:before { background-color: #eee; transform: translateY(0) rotate(45deg); }
+      .container.active .bar:after { background-color: #eee; transform: translateY(0) rotate(-45deg); }
+      .container.active .main {
+        animation: main-animation 0.5s ease;
+        cursor: pointer;
+        transform: perspective(1300px) rotateY(20deg) translateZ(310px) scale(0.5);
+      }
+      @keyframes main-animation {
+        from { transform: translate(0); }
+        to { transform: perspective(1300px) rotateY(20deg) translateZ(310px) scale(0.5); }
+      }
+      .links {
+        position: absolute;
+        width: 30%;
+        right: 0; top: 0;
+        height: 100vh;
+        z-index: 2;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      ul { list-style: none; }
+      .links a {
+        text-decoration: none;
+        color: #eee;
+        padding: 0.7rem 0;
+        display: inline-block;
+        font-size: 1rem;
+        font-weight: 300;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: 0.3s;
+        opacity: 0;
+        transform: translateY(10px);
+        animation: hide 0.5s forwards ease;
+      }
+      .links a:hover { color: #fff; }
+      .container.active .links a { animation: appear 0.5s forwards ease var(--i); }
+      @keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0px); } }
+      @keyframes hide { from { opacity: 1; transform: translateY(0px); } to { opacity: 0; transform: translateY(10px); } }
+      .shadow { position: absolute; width: 100%; height: 100vh; top: 0; left: 0; transform-style: preserve-3d; transform-origin: left; transition: 0.5s; background-color: white; overflow: hidden; }
+      .shadow.one { z-index: -1; opacity: 0.15; }
+      .shadow.two { z-index: -2; opacity: 0.1; }
+      .container.active .shadow.one {
+        animation: shadow-one 0.6s ease-out;
+        transform: perspective(1300px) rotateY(20deg) translateZ(215px) scale(0.5);
+      }
+      @keyframes shadow-one { 0% { transform: translate(0); } 100% { transform: perspective(1300px) rotateY(20deg) translateZ(215px) scale(0.5); } }
+      .container.active .shadow.two {
+        animation: shadow-two 0.6s ease-out;
+        transform: perspective(1300px) rotateY(20deg) translateZ(120px) scale(0.5);
+      }
+      @keyframes shadow-two { 0% { transform: translate(0); } 100% { transform: perspective(1300px) rotateY(20deg) translateZ(120px) scale(0.5); } }
+
+      /* MAP */
+      @keyframes mpulse {
+        0% { transform: scale(1); opacity: .6 }
+        60% { transform: scale(2.2); opacity: 0 }
+        100% { transform: scale(1); opacity: 0 }
+      }
+      .leaflet-div-icon { background: transparent !important; border: none !important; }
+      .filter-btn.on { background-color: #006e2f; color: white; }
+
+      /* Popup peta dengan gambar lokasi */
+      .wx-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+      .wx-popup .leaflet-popup-content { margin: 0 !important; width: 200px !important; }
+      .wx-popup .leaflet-popup-tip { background: #fff; }
+      .wx-popup .leaflet-popup-close-button { color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,0.5); top: 6px !important; right: 6px !important; }
+
+      /* Sidebar Maps: buka/tutup */
+      #maps-sidebar-outer { transition: width 0.3s ease-in-out; }
+
+      /* STATS */
+      .weather-card-shadow {
+        box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+      }
+      .weather-card-shadow:hover {
+        box-shadow: 0px 12px 32px rgba(0, 0, 0, 0.08);
+        transform: translateY(-2px);
+      }
+      .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+      .featured-gradient { background: linear-gradient(135deg, #006e2f 0%, #22c55e 100%); }
+      .stat-trend-up { color: #16a34a; }
+      .stat-trend-down { color: #dc2626; }
+      .banner-slider { display: flex; transition: transform 0.6s cubic-bezier(0.4,0,0.2,1); }
+      
+      /* Chart tooltip */
+      .chart-tooltip {
+        position: absolute;
+        background: rgba(11,28,48,0.95);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        pointer-events: none;
+        display: none;
+        z-index: 100;
+        min-width: 120px;
+      }
+
+      /* Loading state */
+      .loading-shimmer {
+        background: linear-gradient(90deg, #f0f4f8 25%, #e2e8f0 50%, #f0f4f8 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 8px;
+      }
+      @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+      /* Donut chart center label */
+      #donut-center-pct { line-height: 1.1; }
+
+      /* ===== Dashboard Hero (Parallax) — di-scope ke #page-dashboard ===== */
+      #page-dashboard { position: relative; }
+      #page-dashboard .jw-hero-home {
+        display: flex;
+        height: 100vh;
+        min-height: 560px;
+        background: linear-gradient(to top, #D2E2FB 30%, #86A8DB);
+        position: relative;
+        overflow: hidden;
+      }
+      #page-dashboard .jw-hero-home img {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        pointer-events: none;
+      }
+      #page-dashboard .jw-hero-home .title {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff;
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        font-size: 56px;
+        text-shadow: 0px 0px 4px rgba(0, 0, 0, 0.25);
+        white-space: nowrap;
+      }
+      #page-dashboard .jw-hero-about {
+        padding: 50px 5%;
+        background: #3B3291;
+        color: #fff;
+        position: relative;
+        z-index: 100;
+        font-family: 'Poppins', sans-serif;
+      }
+      #page-dashboard .jw-hero-about h1 { font-size: 32px; }
+      #page-dashboard .jw-hero-about p { line-height: 1.7; color: #e5e0ff; max-width: 720px; }
+      #page-dashboard .jw-hero-cta { display: flex; gap: 16px; flex-wrap: wrap; }
+      #page-dashboard .jw-hero-cta button {
+        background: #5247B9;
+        color: #fff;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 99px;
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      #page-dashboard .jw-hero-cta button:hover { background: #6a5fd6; }
+    </style>
+  </head>
+  <body class="bg-background text-on-background font-body-lg overflow-x-hidden">
+    <div class="container">
+      
+      <!-- Navbar Menu -->
+      <div class="navbar">
+        <div class="menu">
+          <h3 class="logo" id="logo-btn">JOGJAWEATHER</h3>
+          <div class="hamburger-menu">
+            <div class="bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu navigasi yang muncul saat hamburger diklik -->
+      <div class="links">
+        <ul>
+          <li style="--i: 0.7s"><a href="#" id="menu-dashboard">Dashboard</a></li>
+          <li style="--i: 0.9s"><a href="#" id="menu-maps">Peta</a></li>
+          <li style="--i: 1.1s"><a href="#" id="menu-stats">Statistik</a></li>
+        </ul>
+      </div>
+      <div class="shadow one"></div>
+      <div class="shadow two"></div>
+
+      <div class="main-container">
+        <div class="main">
+          
+          <!-- ===================== HALAMAN HOME (DASHBOARD) ===================== -->
+          <div id="page-dashboard" class="h-screen w-full overflow-y-auto">
+
+            <section class="jw-hero-home">
+              <img src="assets/mount2.png" class="mount2" alt="">
+              <img src="assets/mount1.png" class="mount1" alt="">
+              <img src="assets/bush2.png" class="bush2" alt="">
+
+              <h1 class="title">JogjaWeather</h1>
+
+              <img src="assets/bush1.png" class="bush1" alt="">
+              <img src="assets/leaf2.png" class="leaf2" alt="">
+              <img src="assets/leaf1.png" class="leaf1" alt="">
+            </section>
+
+            <section class="jw-hero-about">
+              <h1>Selamat Datang di JogjaWeather</h1>
+              <br>
+              <p>Pantau prakiraan cuaca harian untuk seluruh wilayah D.I. Yogyakarta secara real-time, lengkap dengan peta interaktif dan statistik historis dari BMKG.</p>
+              <br>
+              <p>Gunakan menu navigasi untuk berpindah antara Dashboard, Maps, dan Statistik guna mendapatkan gambaran cuaca yang lebih lengkap di setiap kecamatan.</p>
+              <br>
+              <div class="jw-hero-cta">
+                <button id="view-forecast-btn" type="button">Lihat Prakiraan di Peta</button>
+                <button id="see-everything-btn" type="button">Lihat Statistik Lengkap</button>
+              </div>
+            </section>
+
+          </div>
+
+          <script>
+            (function () {
+              var scroller = document.getElementById('page-dashboard');
+              var title = scroller.querySelector('.title');
+              var leaf1 = scroller.querySelector('.leaf1');
+              var leaf2 = scroller.querySelector('.leaf2');
+              var bush2 = scroller.querySelector('.bush2');
+              var mount1 = scroller.querySelector('.mount1');
+              var mount2 = scroller.querySelector('.mount2');
+
+              scroller.addEventListener('scroll', function () {
+                var value = scroller.scrollTop;
+                if (title) title.style.marginTop = value * 0.6 + 'px';
+                if (leaf1) leaf1.style.marginLeft = -value + 'px';
+                if (leaf2) leaf2.style.marginLeft = value + 'px';
+                if (bush2) bush2.style.marginBottom = -value + 'px';
+                if (mount1) mount1.style.marginBottom = -value * 0.8 + 'px';
+                if (mount2) mount2.style.marginBottom = -value * 0.9 + 'px';
+              });
+            })();
+          </script>
+
+         <br>
+         <br>
+         <br>
+
+          <!-- ===================== HALAMAN MAPS (TWO-PANE) ===================== -->
+        
+
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+<!-- Leaflet: peta asli gratis dari OpenStreetMap -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          tertiary: "#8b4c00",
+          "surface-container-lowest": "#ffffff",
+          "on-tertiary-container": "#fffbff",
+          "surface-container": "#eaeef2",
+          secondary: "#1c648e",
+          surface: "#f6fafe",
+          "on-background": "#171c1f",
+          "tertiary-container": "#af6100",
+          "surface-container-highest": "#dfe3e7",
+          "on-surface": "#171c1f",
+          primary: "#0059ba",
+          "on-secondary-container": "#025881",
+          background: "#f6fafe",
+          "outline-variant": "#c2c6d5",
+          "surface-container-low": "#f0f4f8",
+          "on-tertiary": "#ffffff",
+          outline: "#727784",
+          "surface-variant": "#dfe3e7",
+          "on-primary": "#ffffff",
+          "on-secondary": "#ffffff",
+          "secondary-container": "#90cdfd",
+          "on-surface-variant": "#424753"
+        },
+        borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+        fontFamily: { sans: ["Inter", "sans-serif"] },
+        fontSize: {
+          "headline-md": ["20px", { lineHeight: "28px", fontWeight: "500" }],
+          "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+          "label-caps": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  body { font-family: 'Inter', sans-serif; background-color: #f6fafe; }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #dfe3e7; border-radius: 10px; }
+
+  /* Sidebar & peta diberi ruang dari tepi layar, tidak mepet penuh */
+  #sidebar {
+    width: 300px;
+    border-radius: 20px;
+    transition: width 0.28s ease, opacity 0.2s ease, margin 0.28s ease;
+  }
+  #sidebar.collapsed {
+    width: 0px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #sidebar-toggle {
+    transition: left 0.28s ease, transform 0.28s ease;
+  }
+
+  .district-card.active { border-left: 4px solid #0059ba; }
+
+  #detail-card {
+    width: 300px;
+  }
+  #detail-card .detail-photo {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #dfe3e7;
+  }
+
+  /* Marker peta custom */
+  .weather-pin {
+    width: 34px; height: 34px; border-radius: 9999px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    border: 2px solid rgba(255,255,255,0.85);
+    font-size: 18px;
+  }
+  .weather-pin .material-symbols-outlined { font-size: 18px; }
+  .leaflet-popup-content-wrapper { border-radius: 12px; }
+  .leaflet-container { font-family: 'Inter', sans-serif; background: #dfe3e7; }
+</style>
+
+<div id="page-maps" class="hidden h-screen w-screen overflow-hidden text-on-surface">
+<div class="flex h-full w-full relative gap-4 p-4">
+
+  <!-- Sidebar: diberi ruang dari tepi layar -->
+  <div id="sidebar-wrap" class="h-full flex-shrink-0 relative z-30">
+    <aside id="sidebar" class="h-full glass-card overflow-hidden">
+      <div class="h-full w-[300px] flex flex-col gap-4 p-5 overflow-y-auto custom-scrollbar">
+        <div>
+          <h1 class="text-headline-md font-semibold text-on-surface">Peta Cuaca DIY</h1>
+          <p class="text-label-caps text-outline uppercase tracking-widest">Atmosphere OS • Daerah Istimewa Yogyakarta</p>
+        </div>
+
+        <label class="relative block">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+          <input id="district-search" type="text" placeholder="Cari kabupaten/kota..."
+            class="w-full pl-10 pr-3 py-2 rounded-xl bg-surface-container border border-outline-variant text-body-md placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/40">
+        </label>
+
+        <h3 class="text-label-caps text-outline uppercase tracking-widest px-1">Wilayah Administratif</h3>
+
+        <div id="district-list" class="space-y-3"></div>
+      </div>
+    </aside>
+
+    <!-- Tombol buka/tutup sidebar -->
+    <button id="sidebar-toggle" aria-label="Buka/tutup sidebar"
+      class="absolute top-5 z-40 w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center hover:bg-primary hover:text-white text-outline"
+      style="left: 300px; transform: translateX(-50%);">
+      <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+    </button>
+  </div>
+
+  <!-- Area Peta Utama -->
+  <main class="flex-1 h-full relative rounded-2xl overflow-hidden shadow-lg">
+    <!-- Top bar ringkas di atas peta -->
+    <div class="absolute top-5 left-1/2 -translate-x-1/2 z-20 glass-card rounded-full px-5 py-2 flex items-center gap-2">
+      <span class="material-symbols-outlined text-primary text-[20px]">partly_cloudy_day</span>
+      <span class="text-body-md font-medium">Prakiraan Cuaca Real-time • 5 Kabupaten/Kota DIY</span>
+    </div>
+
+    <div id="map" class="absolute inset-0 z-0"></div>
+
+    <!-- Kartu detail lokasi: muncul saat lokasi diklik -->
+    <div id="detail-card" class="absolute top-20 right-6 z-20 glass-card rounded-2xl p-4 hidden">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-body-lg font-bold leading-snug">
+          <span id="detail-title">-</span>
+          <span id="detail-temp-desc" class="font-normal text-on-surface-variant"></span>
+        </p>
+        <button onclick="hideDetail()" class="text-outline hover:text-on-surface flex-shrink-0">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <img id="detail-photo" class="detail-photo mt-3" src="" alt="">
+      <p id="detail-caption" class="text-label-caps text-outline mt-2">-</p>
+
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+        <div class="bg-surface-container rounded-xl py-2">
+          <p class="text-label-caps text-outline">Kelembapan</p>
+          <p id="detail-humidity" class="text-body-md font-medium mt-1">-</p>
+        </div>
+        <div class="bg-surface-container rounded-xl py-2">
+          <p class="text-label-caps text-outline">Angin</p>
+          <p id="detail-wind" class="text-body-md font-medium mt-1">-</p>
+        </div>
+        <div class="bg-surface-container rounded-xl py-2">
+          <p class="text-label-caps text-outline">Jarak Pandang</p>
+          <p id="detail-vis" class="text-body-md font-medium mt-1">-</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kontrol zoom peta -->
+    <div class="absolute bottom-6 right-6 flex flex-col gap-2 z-20">
+      <button id="zoom-in" class="w-10 h-10 bg-white rounded-lg shadow-md flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors">
+        <span class="material-symbols-outlined">add</span>
+      </button>
+      <button id="zoom-out" class="w-10 h-10 bg-white rounded-lg shadow-md flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors">
+        <span class="material-symbols-outlined">remove</span>
+      </button>
+      <button id="locate-me" class="w-10 h-10 bg-white rounded-lg shadow-md flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors mt-2">
+        <span class="material-symbols-outlined">my_location</span>
+      </button>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ---- Data cuaca per kabupaten/kota, dengan koordinat asli DIY ----
+  const mapsWeatherData = {
+    'Kota Yogyakarta': {
+      lat: -7.8014, lng: 110.3644, temp: '28°C', desc: 'Sebagian Berawan', icon: 'partly_cloudy_day',
+      hu: '72%', ws: '6 km/h', vis: '7 km', color: '#1c648e',
+      photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tugu%20Yogyakarta.JPG',
+      caption: 'Tugu Yogyakarta, ikon kota di jantung DIY'
+    },
+    'Sleman': {
+      lat: -7.7178, lng: 110.3565, temp: '24°C', desc: 'Hujan Ringan', icon: 'rainy',
+      hu: '88%', ws: '14 km/h', vis: '4 km', color: '#0059ba',
+      photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Panorama%20of%20Prambanan%20Temple%2C%20Sojiwan%20Temple%20in%20the%20city%20of%20Sleman.jpg',
+      caption: 'Kawasan Candi Prambanan, Sleman'
+    },
+    'Bantul': {
+      lat: -7.8827, lng: 110.3298, temp: '30°C', desc: 'Cerah Berawan', icon: 'sunny',
+      hu: '65%', ws: '18 km/h', vis: '10 km', color: '#8b4c00',
+      photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Parangtritis%20Beach%2C%20Bantul%2C%20Yogyakarta%2003.JPG',
+      caption: 'Pantai Parangtritis, Bantul'
+    },
+    'Gunungkidul': {
+      lat: -7.9724, lng: 110.6183, temp: '31°C', desc: 'Cerah', icon: 'sunny',
+      hu: '60%', ws: '10 km/h', vis: '12 km', color: '#af6100',
+      photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/Pantai%20Indrayanti%20(Pulang%20Sawal)%20Gunungkidul.jpg',
+      caption: 'Pantai Indrayanti, Gunungkidul'
+    },
+    'Kulon Progo': {
+      lat: -7.8244, lng: 110.1642, temp: '26°C', desc: 'Berawan', icon: 'cloud',
+      hu: '75%', ws: '8 km/h', vis: '8 km', color: '#424753',
+      photo: 'https://commons.wikimedia.org/wiki/Special:FilePath/A%20view%20of%20Menoreh%20Mountains%20from%20a%20rice%20field.jpg',
+      caption: 'Perbukitan Menoreh, Kulon Progo'
+    }
+  };
+
+  // ---- Render daftar kabupaten/kota di sidebar (ringkas, tanpa foto) ----
+  const listEl = document.getElementById('district-list');
+  function renderList(filter = '') {
+    listEl.innerHTML = '';
+    Object.entries(mapsWeatherData)
+      .filter(([name]) => name.toLowerCase().includes(filter.toLowerCase()))
+      .forEach(([name, d]) => {
+        const card = document.createElement('div');
+        card.className = 'district-card glass-card p-3 rounded-xl flex items-center gap-4 cursor-pointer hover:bg-surface-container-high transition-all active:scale-95';
+        card.dataset.name = name;
+        card.innerHTML = `
+          <div class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style="background:${d.color}22;">
+            <span class="material-symbols-outlined" style="color:${d.color}">${d.icon}</span>
+          </div>
+          <div class="flex-1">
+            <p class="text-body-lg font-bold leading-snug">${name}</p>
+            <p class="text-body-md text-on-surface-variant">${d.temp} • ${d.desc}</p>
+          </div>
+          <span class="material-symbols-outlined text-outline">chevron_right</span>
+        `;
+        card.addEventListener('click', () => showDetail(name));
+        listEl.appendChild(card);
+      });
+  }
+  renderList();
+
+  document.getElementById('district-search').addEventListener('input', (e) => renderList(e.target.value));
+
+  // ---- Peta asli gratis: Leaflet + OpenStreetMap, berpusat di DIY ----
+  const mapsLeafletMap = L.map('map', { zoomControl: false }).setView([-7.7956, 110.3695], 10);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 18
+  }).addTo(mapsLeafletMap);
+
+  const markers = {};
+  Object.entries(mapsWeatherData).forEach(([name, d]) => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="weather-pin" style="background:${d.color}"><span class="material-symbols-outlined">${d.icon}</span></div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      popupAnchor: [0, -18]
+    });
+    const marker = L.marker([d.lat, d.lng], { icon }).addTo(mapsLeafletMap);
+    marker.bindPopup(`<strong>${name}</strong><br>${d.temp} • ${d.desc}`);
+    marker.on('click', () => showDetail(name));
+    markers[name] = marker;
+  });
+
+  // ---- Tampilkan kartu detail lokasi (dengan foto) di atas peta ----
+  function showDetail(name) {
+    const d = mapsWeatherData[name];
+    if (!d) return;
+
+    document.getElementById('detail-title').innerText = name;
+    document.getElementById('detail-temp-desc').innerText = ` ${d.temp} • ${d.desc}`;
+    document.getElementById('detail-photo').src = d.photo;
+    document.getElementById('detail-photo').alt = d.caption;
+    document.getElementById('detail-caption').innerText = d.caption;
+    document.getElementById('detail-humidity').innerText = d.hu;
+    document.getElementById('detail-wind').innerText = d.ws;
+    document.getElementById('detail-vis').innerText = d.vis;
+    document.getElementById('detail-card').classList.remove('hidden');
+
+    document.querySelectorAll('.district-card').forEach(c => c.classList.toggle('active', c.dataset.name === name));
+
+    mapsLeafletMap.flyTo([d.lat, d.lng], 12, { duration: 0.6 });
+    markers[name].openPopup();
+  }
+
+  function hideDetail() {
+    document.getElementById('detail-card').classList.add('hidden');
+  }
+
+  // Tampilkan Sleman sebagai default
+  window.addEventListener('load', () => setTimeout(() => showDetail('Sleman'), 400));
+
+  // ---- Kontrol zoom kustom ----
+  document.getElementById('zoom-in').addEventListener('click', () => mapsLeafletMap.zoomIn());
+  document.getElementById('zoom-out').addEventListener('click', () => mapsLeafletMap.zoomOut());
+  document.getElementById('locate-me').addEventListener('click', () => {
+    mapsLeafletMap.locate({ setView: true, maxZoom: 12 });
+  });
+
+  // ---- Buka/tutup sidebar ----
+  const sidebarWrap = document.getElementById('sidebar-wrap');
+  const sidebar = document.getElementById('sidebar');
+  const toggleBtn = document.getElementById('sidebar-toggle');
+  const toggleIcon = toggleBtn.querySelector('.material-symbols-outlined');
+  let sidebarOpen = true;
+
+  toggleBtn.addEventListener('click', () => {
+    sidebarOpen = !sidebarOpen;
+    sidebar.classList.toggle('collapsed', !sidebarOpen);
+    sidebarWrap.classList.toggle('collapsed', !sidebarOpen);
+    toggleBtn.style.left = sidebarOpen ? '300px' : '0px';
+    toggleIcon.textContent = sidebarOpen ? 'chevron_left' : 'chevron_right';
+    setTimeout(() => mapsLeafletMap.invalidateSize(), 300);
+  });
+</script>
+</div>
+<!-- /#page-maps -->
+
+<!-- ===================== HALAMAN STATISTIK ===================== -->
+<div id="page-stats" class="hidden h-screen w-full overflow-y-auto">
+
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "tertiary-fixed-dim": "#ffb77a",
+          "surface-tint": "#005bbf",
+          "secondary-fixed-dim": "#90cdfd",
+          "surface-container-high": "#e4e9ed",
+          "error-container": "#ffdad6",
+          outline: "#727784",
+          error: "#ba1a1a",
+          secondary: "#1c648e",
+          "surface-variant": "#dfe3e7",
+          "secondary-container": "#90cdfd",
+          "outline-variant": "#c2c6d5",
+          "on-primary": "#ffffff",
+          "surface-bright": "#f6fafe",
+          surface: "#f6fafe",
+          "on-tertiary-container": "#fffbff",
+          "on-tertiary": "#ffffff",
+          "primary-fixed-dim": "#acc7ff",
+          tertiary: "#8b4c00",
+          "on-surface-variant": "#424753",
+          "tertiary-container": "#af6100",
+          "on-background": "#171c1f",
+          "surface-container-lowest": "#ffffff",
+          primary: "#0059ba",
+          "surface-container-low": "#f0f4f8",
+          "primary-container": "#3072d7",
+          "surface-container": "#eaeef2",
+          "on-surface": "#171c1f",
+          background: "#f6fafe",
+          "on-secondary": "#ffffff",
+          "surface-container-highest": "#dfe3e7",
+          "on-secondary-container": "#025881"
+        },
+        borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+        spacing: { "card-padding": "24px", "container-margin": "32px", "grid-gutter": "24px" },
+        fontFamily: { sans: ["Inter", "sans-serif"] },
+        fontSize: {
+          "headline-md": ["20px", { lineHeight: "28px", fontWeight: "500" }],
+          "headline-xl": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "600" }],
+          "label-caps": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+          "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "600" }]
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #f6fafe 0%, #e0e9f4 100%);
+    min-height: 100vh;
+  }
+  .glass-card {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-top: 1px solid rgba(255, 255, 255, 0.7);
+    border-left: 1px solid rgba(255, 255, 255, 0.7);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .glass-card:hover { transform: translateY(-2px); }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+  }
+  .scroll-hide::-webkit-scrollbar { display: none; }
+  .scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* ---- Hero card: langit biru dengan awan bergerak ---- */
+  .hero-sky {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #1E88E5 0%, #42A5F5 45%, #90CAF9 100%);
+    isolation: isolate;
+  }
+  .hero-sky::before {
+    /* kilau matahari lembut */
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(255,236,179,0.85) 0%, rgba(255,236,179,0) 70%);
+    z-index: 0;
+    animation: glow 5s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+  .cloud {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 50%;
+    opacity: 0.9;
+    filter: blur(0.2px);
+    z-index: 1;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: #ffffff;
+    border-radius: 50%;
+  }
+  .cloud-a { width: 70px; height: 26px; top: 18%; left: -20%; opacity: 0.95; animation: drift 26s linear infinite; }
+  .cloud-a::before { width: 40px; height: 40px; top: -18px; left: 8px; }
+  .cloud-a::after { width: 30px; height: 30px; top: -10px; left: 34px; }
+  .cloud-b { width: 100px; height: 34px; top: 55%; left: -30%; opacity: 0.75; animation: drift 38s linear infinite; animation-delay: -12s; }
+  .cloud-b::before { width: 54px; height: 54px; top: -24px; left: 12px; }
+  .cloud-b::after { width: 38px; height: 38px; top: -14px; left: 50px; }
+  .cloud-c { width: 56px; height: 20px; top: 78%; left: -15%; opacity: 0.6; animation: drift 20s linear infinite; animation-delay: -6s; }
+  .cloud-c::before { width: 30px; height: 30px; top: -14px; left: 6px; }
+  .cloud-c::after { width: 22px; height: 22px; top: -8px; left: 26px; }
+  @keyframes drift {
+    from { transform: translateX(0); }
+    to { transform: translateX(340px); }
+  }
+  .hero-content { position: relative; z-index: 2; }
+
+  /* ---- Dropdown lokasi ---- */
+  #location-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: rgba(255,255,255,0.22);
+    color: #ffffff;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.4);
+    cursor: pointer;
+  }
+  #location-select option { color: #171c1f; }
+
+  .chart-wrap { position: relative; }
+</style>
+
+<main class="min-h-screen">
+  <!-- TopNavBar -->
+  <header class="w-full py-6 flex justify-between items-center gap-3 px-container-margin max-w-[1440px] mx-auto">
+    <div class="flex flex-col">
+      <h1 class="text-headline-md font-semibold text-on-surface">Weather Tracker</h1>
+      <span id="stats-current-date" class="text-label-caps text-outline">Memuat tanggal...</span>
+    </div>
+    <button id="export-excel-btn" type="button"
+      class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-on-primary text-label-caps font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0">
+      <span class="material-symbols-outlined text-[18px]">download</span>
+      Export Excel
+    </button>
+  </header>
+
+  <div id="data-status-banner" class="hidden px-container-margin max-w-[1440px] mx-auto mb-2">
+    <div class="rounded-xl px-4 py-2 text-body-md font-medium"></div>
+  </div>
+  <div class="px-container-margin max-w-[1440px] mx-auto -mt-4 mb-4">
+    <span id="last-updated" class="text-label-caps text-outline"></span>
+  </div>
+
+  <!-- Dashboard Canvas -->
+  <section class="px-container-margin py-6 grid grid-cols-12 gap-grid-gutter max-w-[1440px] mx-auto">
+
+    <!-- Hero Card: Current Weather -->
+    <div class="col-span-12 lg:col-span-4 hero-sky rounded-3xl p-card-padding flex flex-col justify-between min-h-[360px] shadow-lg text-white">
+      <div class="cloud cloud-a"></div>
+      <div class="cloud cloud-b"></div>
+      <div class="cloud cloud-c"></div>
+
+      <div class="hero-content flex flex-col justify-between h-full">
+        <div class="flex justify-between items-start gap-3">
+          <div>
+            <h2 id="hero-day" class="text-headline-lg font-semibold drop-shadow-sm">Sabtu</h2>
+            <p id="hero-date" class="text-body-md text-white/80">1 Juni 2024</p>
+          </div>
+
+          <label class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] pointer-events-none">location_on</span>
+            <select id="location-select" class="pl-9 pr-8 py-1.5 rounded-full text-label-caps focus:outline-none focus:ring-2 focus:ring-white/60">
+              <option value="Kota Yogyakarta">Kota Yogyakarta</option>
+              <option value="Sleman">Sleman</option>
+              <option value="Bantul">Bantul</option>
+              <option value="Kulon Progo">Kulon Progo</option>
+              <option value="Gunungkidul">Gunungkidul</option>
+            </select>
+            <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-[16px] pointer-events-none">expand_more</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-6 my-6">
+          <div class="relative">
+            <span id="hero-icon" class="material-symbols-outlined text-white text-[110px] drop-shadow-md" style="font-variation-settings: 'FILL' 1;">wb_cloudy</span>
+          </div>
+          <div>
+            <div class="flex items-start">
+              <span id="hero-temp" class="text-[76px] font-bold leading-none drop-shadow-sm">27</span>
+              <span class="text-headline-lg mt-2">°C</span>
+            </div>
+            <p id="hero-desc" class="text-headline-md text-white/90">Cerah Berawan</p>
+          </div>
+        </div>
+
+        <div class="flex gap-6 border-t border-white/25 pt-5">
+          <div class="flex flex-col">
+            <span class="text-label-caps text-white/70">Kelembapan</span>
+            <span id="hero-humidity" class="font-semibold text-body-lg">65%</span>
+          </div>
+          <div class="flex flex-col border-l border-white/25 pl-6">
+            <span class="text-label-caps text-white/70">Tertinggi / Terendah</span>
+            <span id="hero-hilo" class="font-semibold text-body-lg">29° / 15°</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Temperature Trend Chart (Hari Ini) -->
+    <div class="col-span-12 lg:col-span-8 glass-card rounded-3xl p-card-padding shadow-sm">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-headline-md">Tren Temperatur Hari Ini</h3>
+        <span id="hourly-city-label" class="px-3 py-1 bg-primary/10 text-primary text-label-caps rounded-lg font-bold">Kota Yogyakarta</span>
+      </div>
+      <div class="h-64 w-full chart-wrap">
+        <canvas id="hourlyChart"></canvas>
+      </div>
+      <p class="text-body-md text-outline mt-3 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[16px]">info</span>
+        Grafik garis ini menunjukkan perubahan suhu (°C) dari jam 00.00 hingga 21.00 pada hari ini. Arahkan kursor ke titik pada garis untuk melihat suhu tepat pada jam tersebut.
+      </p>
+    </div>
+
+    <!-- Forecast Summary -->
+    <div class="col-span-12 glass-card rounded-3xl p-card-padding shadow-sm">
+      <h3 class="text-headline-md mb-6">Ringkasan Prakiraan 7 Hari</h3>
+      <div id="forecast-list" class="flex gap-4 overflow-x-auto pb-2 scroll-hide"></div>
+    </div>
+
+    <!-- Bento Bottom: Details, Weekly Chart, Wind rose, Regions -->
+    <div class="col-span-12 lg:col-span-4 flex flex-col gap-grid-gutter">
+      <!-- Wind & Details Card -->
+      <div class="glass-card rounded-3xl p-card-padding shadow-sm flex-1">
+        <h3 class="text-headline-md mb-6">Detail Cuaca</h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-surface-container-low p-4 rounded-2xl flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">air</span>
+            <div>
+              <p class="text-label-caps text-outline">Angin</p>
+              <p id="detail-wind-stat" class="font-semibold">12 km/jam</p>
+            </div>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-2xl flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">explore</span>
+            <div>
+              <p class="text-label-caps text-outline">Arah</p>
+              <p id="detail-dir" class="font-semibold">Utara</p>
+            </div>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-2xl flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">visibility</span>
+            <div>
+              <p class="text-label-caps text-outline">Jarak Pandang</p>
+              <p id="detail-vis-stat" class="font-semibold">10 km</p>
+            </div>
+          </div>
+          <div class="bg-surface-container-low p-4 rounded-2xl flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary">cloud_queue</span>
+            <div>
+              <p class="text-label-caps text-outline">Tutupan Awan</p>
+              <p id="detail-cloud" class="font-semibold">25%</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly Bar Chart -->
+      <div class="glass-card rounded-3xl p-card-padding shadow-sm flex-1">
+        <h3 class="text-headline-md mb-6">Tren Temperatur Mingguan</h3>
+        <div class="h-56 w-full chart-wrap">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+        <p class="text-body-md text-outline mt-3 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">info</span>
+          Grafik batang ini menunjukkan suhu (°C) untuk setiap hari dalam satu minggu (Senin–Minggu). Angka di atas setiap batang adalah suhu pada hari tersebut; batang lebih tinggi berarti suhu lebih panas.
+        </p>
+      </div>
+    </div>
+
+    <!-- Wind Rose Donut -->
+    <div class="col-span-12 lg:col-span-4 glass-card rounded-3xl p-card-padding shadow-sm flex flex-col gap-6">
+      <div class="flex items-center justify-between">
+        <h3 class="text-headline-md">Distribusi Arah Angin</h3>
+        <span class="material-symbols-outlined text-outline">explore</span>
+      </div>
+      <div class="flex-1 flex flex-col justify-center items-center gap-8">
+        <div class="relative w-48 h-48 chart-wrap">
+          <canvas id="windChart"></canvas>
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span class="text-headline-md font-bold">100%</span>
+            <span class="text-label-caps text-outline">Total</span>
+          </div>
+        </div>
+        <div id="wind-legend" class="grid grid-cols-2 gap-x-8 gap-y-3 w-full"></div>
+      </div>
+      <p class="text-body-md text-outline flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[16px]">info</span>
+        Diagram donat ini menunjukkan persentase arah datangnya angin (Utara/Timur/Selatan/Barat) sepanjang hari ini. Total keempatnya selalu 100%.
+      </p>
+    </div>
+
+    <!-- Regional Comparison -->
+    <div class="col-span-12 lg:col-span-4 glass-card rounded-3xl p-card-padding shadow-sm overflow-hidden relative min-h-[360px]">
+      <h3 class="text-headline-md mb-1">Temperatur di Berbagai Wilayah</h3>
+      <p class="text-body-md text-outline mb-4 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[16px]">info</span>
+        Perbandingan suhu saat ini (°C) di 5 wilayah DIY. Wilayah yang sedang dipilih ditandai warna lebih terang.
+      </p>
+      <div class="w-full h-48 mb-4 relative chart-wrap">
+        <canvas id="regionChart"></canvas>
+      </div>
+      <div id="region-list" class="space-y-1"></div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+  // ==================================================================
+  // DATA CUACA PER KABUPATEN/KOTA DI DIY
+  // ==================================================================
+  const COLORS = {
+    blue: '#0059BA', teal: '#009688', amber: '#FB8C00', purple: '#7E57C2',
+    pink: '#EC407A', green: '#43A047', indigo: '#3F51B5', cyan: '#00ACC1'
+  };
+  const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const dayNames  = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+  const hourLabels = ['0 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'];
+  const TODAY_INDEX = 0; // hari pertama pada data BMKG selalu "hari ini"
+  const API_URL = 'http://127.0.0.1:8000/api/weather';
+
+  // Diisi dari backend lewat fetchWeatherData(). Dikosongkan dulu, bukan dummy lagi.
+  let weatherData = {};
+
+  // Dipakai hanya kalau backend/BMKG tidak bisa diakses, supaya dashboard tidak kosong total.
+  const FALLBACK_DATA = {
+    'Kota Yogyakarta': {
+      temp: 28, desc: 'Sebagian Berawan', icon: 'partly_cloudy_day', humidity: 68,
+      high: 30, low: 20, wind: 10, dir: 'Timur', vis: 8, cloud: 40,
+      hourly: [22, 21, 23, 27, 29, 28, 26, 24],
+      daily: [{ label: 'Hari Ini', high: 30, low: 20, desc: 'Sebagian Berawan', icon: 'partly_cloudy_day' }],
+      windRose: [30, 40, 20, 10]
+    },
+    'Sleman': {
+      temp: 24, desc: 'Hujan Ringan', icon: 'rainy', humidity: 85,
+      high: 26, low: 17, wind: 14, dir: 'Utara', vis: 4, cloud: 80,
+      hourly: [19, 18, 20, 22, 24, 23, 21, 20],
+      daily: [{ label: 'Hari Ini', high: 26, low: 17, desc: 'Hujan Ringan', icon: 'rainy' }],
+      windRose: [45, 25, 20, 10]
+    },
+    'Bantul': {
+      temp: 30, desc: 'Cerah Berawan', icon: 'wb_sunny', humidity: 60,
+      high: 32, low: 22, wind: 16, dir: 'Selatan', vis: 10, cloud: 30,
+      hourly: [24, 23, 25, 28, 32, 31, 29, 27],
+      daily: [{ label: 'Hari Ini', high: 32, low: 22, desc: 'Cerah Berawan', icon: 'wb_sunny' }],
+      windRose: [15, 20, 50, 15]
+    },
+    'Kulon Progo': {
+      temp: 26, desc: 'Berawan', icon: 'cloud', humidity: 75,
+      high: 28, low: 19, wind: 9, dir: 'Barat', vis: 7, cloud: 65,
+      hourly: [21, 20, 22, 25, 27, 26, 25, 23],
+      daily: [{ label: 'Hari Ini', high: 28, low: 19, desc: 'Berawan', icon: 'cloud' }],
+      windRose: [20, 15, 25, 40]
+    },
+    'Gunungkidul': {
+      temp: 31, desc: 'Cerah', icon: 'wb_sunny', humidity: 55,
+      high: 33, low: 21, wind: 11, dir: 'Tenggara', vis: 12, cloud: 20,
+      hourly: [25, 24, 26, 29, 33, 32, 30, 28],
+      daily: [{ label: 'Hari Ini', high: 33, low: 21, desc: 'Cerah', icon: 'wb_sunny' }],
+      windRose: [25, 35, 25, 15]
+    }
+  };
+
+  function iconForTemp(t, city) {
+    if (t >= city.high - 1) return { icon: 'wb_sunny', fill: 1 };
+    if (t <= city.low + 2) return { icon: 'rainy', fill: 0 };
+    return { icon: 'partly_cloudy_day', fill: 0 };
+  }
+
+  // ==================================================================
+  // CHART.JS: konfigurasi dasar + animasi
+  // ==================================================================
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = '#727784';
+
+  const LOCATION_NAMES = ['Kota Yogyakarta', 'Sleman', 'Bantul', 'Kulon Progo', 'Gunungkidul'];
+  const ZERO_HOURLY = hourLabels.map(() => 0);
+
+  // Chart di-declare dulu, baru benar-benar dibuat di initDashboardCharts()
+  // setelah data dari backend datang — supaya tidak bergantung pada dummy data.
+  let hourlyChart, weeklyChart, windChart, regionChart;
+
+  function createHourlyChart() {
+    const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+    let hourlyGradient = hourlyCtx.createLinearGradient(0, 0, 0, 250);
+    hourlyGradient.addColorStop(0, 'rgba(0, 89, 186, 0.35)');
+    hourlyGradient.addColorStop(1, 'rgba(0, 89, 186, 0)');
+
+    hourlyChart = new Chart(hourlyCtx, {
+    type: 'line',
+    data: {
+      labels: hourLabels,
+      datasets: [{
+        label: 'Suhu (°C)',
+        data: ZERO_HOURLY,
+        borderColor: COLORS.blue,
+        backgroundColor: hourlyGradient,
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: COLORS.blue,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointHoverRadius: 7
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 900, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: COLORS.blue,
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: { label: (ctx) => `${ctx.parsed.y}°C` }
+        }
+      },
+      scales: {
+        y: { grid: { color: '#eaeef2' }, ticks: { callback: (v) => v + '°' } },
+        x: { grid: { display: false } }
+      }
+    }
+    });
+  }
+
+  const weeklyBarColors = [COLORS.blue, COLORS.teal, COLORS.amber, COLORS.purple, COLORS.pink, COLORS.green, COLORS.indigo];
+
+  function createWeeklyChart() {
+    const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+    weeklyChart = new Chart(weeklyCtx, {
+    type: 'bar',
+    data: {
+      // BMKG hanya menyediakan prakiraan 3 hari, jadi label & jumlah batang
+      // mengikuti jumlah hari yang benar-benar tersedia (diisi di updateDashboard).
+      labels: ['Hari Ini', 'Besok', 'Lusa'],
+      datasets: [{
+        label: 'Suhu Tertinggi (°C)',
+        data: [0, 0, 0],
+        backgroundColor: weeklyBarColors,
+        borderRadius: 8,
+        maxBarThickness: 28
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 900, easing: 'easeOutBack' },
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          padding: 10, cornerRadius: 8,
+          callbacks: { label: (ctx) => `${ctx.parsed.y}°C` }
+        },
+        datalabels: {
+          anchor: 'end',
+          align: 'top',
+          color: '#424753',
+          font: { weight: '700', size: 11 },
+          formatter: (v) => v + '°'
+        }
+      },
+      scales: {
+        y: {
+          display: true,
+          beginAtZero: true,
+          grid: { color: '#eaeef2' },
+          ticks: { callback: (v) => v + '°C' },
+          title: { display: true, text: 'Suhu (°C)', font: { size: 11 } }
+        },
+        x: { grid: { display: false } }
+      }
+    },
+    plugins: [ChartDataLabels]
+    });
+  }
+
+  const windColors = [COLORS.blue, COLORS.teal, COLORS.amber, COLORS.purple];
+
+  function createWindChart() {
+    const windCtx = document.getElementById('windChart').getContext('2d');
+    windChart = new Chart(windCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Utara', 'Timur', 'Selatan', 'Barat'],
+      datasets: [{
+        data: [25, 25, 25, 25],
+        backgroundColor: windColors,
+        borderColor: '#ffffff',
+        borderWidth: 3,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '72%',
+      animation: { duration: 900, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: { padding: 10, cornerRadius: 8, callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed}%` } }
+      }
+    }
+    });
+  }
+
+  // Chart perbandingan suhu antar wilayah (menggantikan gambar peta statis)
+  const regionNames = LOCATION_NAMES;
+
+  function buildRegionColors(selectedName) {
+    return regionNames.map((name) => name === selectedName ? COLORS.blue : '#c2c6d5');
+  }
+
+  function createRegionChart() {
+    const regionCtx = document.getElementById('regionChart').getContext('2d');
+    regionChart = new Chart(regionCtx, {
+    type: 'bar',
+    data: {
+      labels: regionNames.map(n => n.replace('Kota ', '')),
+      datasets: [{
+        label: 'Suhu (°C)',
+        data: regionNames.map(n => weatherData[n].temp),
+        backgroundColor: buildRegionColors('Kota Yogyakarta'),
+        borderRadius: 8,
+        maxBarThickness: 26
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 900, easing: 'easeOutQuart' },
+      layout: { padding: { right: 28 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          padding: 10, cornerRadius: 8,
+          callbacks: { label: (ctx) => `${ctx.parsed.x}°C` }
+        },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          color: '#424753',
+          font: { weight: '700', size: 11 },
+          formatter: (v) => v + '°C'
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          grid: { color: '#eaeef2' },
+          ticks: { callback: (v) => v + '°' },
+          title: { display: true, text: 'Suhu (°C)', font: { size: 11 } }
+        },
+        y: { grid: { display: false } }
+      }
+    },
+    plugins: [ChartDataLabels]
+    });
+  }
+
+  function updateRegionChart(selectedName) {
+    regionChart.data.datasets[0].backgroundColor = buildRegionColors(selectedName);
+    regionChart.update();
+  }
+
+  function renderWindLegend(rose) {
+    const labels = ['Utara', 'Timur', 'Selatan', 'Barat'];
+    const legend = document.getElementById('wind-legend');
+    legend.innerHTML = labels.map((l, i) => `
+      <div class="flex items-center gap-2">
+        <div class="w-3 h-3 rounded-full" style="background:${windColors[i]}"></div>
+        <span class="text-body-md">${l} (${rose[i]}%)</span>
+      </div>
+    `).join('');
+  }
+
+  // ==================================================================
+  // RENDER: forecast (maks 3 hari, sesuai batas data BMKG) & daftar wilayah
+  // ==================================================================
+  function renderForecast(city) {
+    const list = document.getElementById('forecast-list');
+    const days = city.daily && city.daily.length ? city.daily : [
+      { label: 'Hari Ini', high: city.high, low: city.low, desc: city.desc, icon: city.icon }
+    ];
+    const today = new Date();
+    list.innerHTML = days.map((day, i) => {
+      const isToday = i === TODAY_INDEX;
+      const base = isToday
+        ? 'min-w-[120px] flex-1 bg-primary text-on-primary rounded-2xl p-4 flex flex-col items-center gap-3 shadow-lg scale-105 ring-4 ring-primary-container/30 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:ring-primary-container/50'
+        : 'min-w-[120px] flex-1 glass-card bg-surface-container-lowest/40 rounded-2xl p-4 flex flex-col items-center gap-3 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:bg-surface-container-lowest/70';
+      const iconColor = isToday ? '' : 'text-tertiary-container';
+
+      // Tanggal tiap kartu dihitung dari hari ini + offset index
+      const cardDate = new Date(today);
+      cardDate.setDate(today.getDate() + i);
+      const tanggalLabel = cardDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+      return `
+        <div class="${base}" title="${day.desc || ''}">
+          <span class="text-label-caps ${isToday ? 'opacity-80' : 'text-outline'}">${day.label}</span>
+          <span class="text-body-sm font-medium ${isToday ? 'opacity-90' : 'text-outline/80'}">${tanggalLabel}</span>
+          <span class="material-symbols-outlined ${iconColor} text-[32px]" style="font-variation-settings: 'FILL' 1;">${day.icon || 'cloud'}</span>
+          <span class="font-bold text-headline-md">${day.high}°<span class="text-body-sm font-normal opacity-70">/${day.low}°</span></span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderRegionList(selectedName) {
+    const el = document.getElementById('region-list');
+    el.innerHTML = Object.entries(weatherData).map(([name, d], i, arr) => {
+      const isLast = i === arr.length - 1;
+      const isSelected = name === selectedName;
+      return `
+        <div class="flex justify-between items-center py-2 ${isLast ? '' : 'border-b border-outline-variant/10'} ${isSelected ? 'bg-primary/5 -mx-2 px-2 rounded-lg' : ''}">
+          <span class="text-body-md ${isSelected ? 'font-bold text-primary' : ''}">${name}</span>
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-on-surface-variant text-[18px]">${d.icon}</span>
+            <span class="font-bold">${d.temp}°</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================================================================
+  // UPDATE DASHBOARD SESUAI FILTER LOKASI
+  // ==================================================================
+  function updateDashboard(cityName) {
+    const d = weatherData[cityName];
+
+    // Hero card
+    document.getElementById('hero-icon').textContent = d.icon;
+    document.getElementById('hero-temp').textContent = d.temp;
+    document.getElementById('hero-desc').textContent = d.desc;
+    document.getElementById('hero-humidity').textContent = d.humidity + '%';
+    document.getElementById('hero-hilo').textContent = `${d.high}° / ${d.low}°`;
+
+    // Detail cuaca
+    document.getElementById('detail-wind-stat').textContent = d.wind + ' km/jam';
+    document.getElementById('detail-dir').textContent = d.dir;
+    document.getElementById('detail-vis-stat').textContent = d.vis + ' km';
+    document.getElementById('detail-cloud').textContent = d.cloud + '%';
+
+    // Chart per jam (hari ini)
+    document.getElementById('hourly-city-label').textContent = cityName;
+    hourlyChart.data.datasets[0].data = d.hourly;
+    hourlyChart.update();
+
+    // Chart 3 hari (label & jumlah batang mengikuti data BMKG yang tersedia)
+    const days = d.daily && d.daily.length ? d.daily : [];
+    weeklyChart.data.labels = days.map(x => x.label);
+    weeklyChart.data.datasets[0].data = days.map(x => x.high);
+    weeklyChart.update();
+
+    // Wind rose
+    windChart.data.datasets[0].data = d.windRose;
+    windChart.update();
+    renderWindLegend(d.windRose);
+
+    // Forecast & daftar wilayah
+    renderForecast(d);
+    renderRegionList(cityName);
+    updateRegionChart(cityName);
+  }
+
+  let currentCity = 'Kota Yogyakarta';
+
+  document.getElementById('location-select').addEventListener('change', (e) => {
+    if (!weatherData[e.target.value]) return; // data belum siap
+    currentCity = e.target.value;
+    updateDashboard(currentCity);
+  });
+
+  // ==================================================================
+  // EXPORT DATA CUACA KE EXCEL (.xlsx)
+  // ==================================================================
+  function exportWeatherToExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('Library export belum siap dimuat, coba lagi sebentar ya.');
+      return;
+    }
+    if (!Object.keys(weatherData).length) {
+      alert('Data cuaca belum tersedia untuk diexport.');
+      return;
+    }
+
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Ringkasan kondisi cuaca per wilayah
+    const ringkasan = LOCATION_NAMES.map((name) => {
+      const d = weatherData[name];
+      if (!d) return null;
+      return {
+        'Wilayah': name,
+        'Suhu (°C)': d.temp,
+        'Deskripsi': d.desc,
+        'Kelembapan (%)': d.humidity,
+        'Tertinggi (°C)': d.high,
+        'Terendah (°C)': d.low,
+        'Kecepatan Angin (km/j)': d.wind,
+        'Arah Angin': d.dir,
+        'Jarak Pandang (km)': d.vis,
+        'Tutupan Awan (%)': d.cloud
+      };
+    }).filter(Boolean);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ringkasan), 'Ringkasan');
+
+    // Sheet 2: Suhu per jam (00.00 - 21.00)
+    const suhuPerJam = LOCATION_NAMES.map((name) => {
+      const d = weatherData[name];
+      if (!d || !d.hourly) return null;
+      const row = { 'Wilayah': name };
+      hourLabels.forEach((label, i) => { row[label] = d.hourly[i]; });
+      return row;
+    }).filter(Boolean);
+    if (suhuPerJam.length) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(suhuPerJam), 'Suhu Per Jam');
+    }
+
+    // Sheet 3: Prakiraan harian
+    const prakiraanHarian = [];
+    LOCATION_NAMES.forEach((name) => {
+      const d = weatherData[name];
+      if (!d || !d.daily) return;
+      d.daily.forEach((day) => {
+        prakiraanHarian.push({
+          'Wilayah': name,
+          'Hari': day.label,
+          'Deskripsi': day.desc,
+          'Tertinggi (°C)': day.high,
+          'Terendah (°C)': day.low
+        });
+      });
+    });
+    if (prakiraanHarian.length) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prakiraanHarian), 'Prakiraan Harian');
+    }
+
+    // Sheet 4: Distribusi arah angin
+    const arahAngin = LOCATION_NAMES.map((name) => {
+      const d = weatherData[name];
+      if (!d || !d.windRose) return null;
+      return {
+        'Wilayah': name,
+        'Utara (%)': d.windRose[0],
+        'Timur (%)': d.windRose[1],
+        'Selatan (%)': d.windRose[2],
+        'Barat (%)': d.windRose[3]
+      };
+    }).filter(Boolean);
+    if (arahAngin.length) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(arahAngin), 'Arah Angin');
+    }
+
+    const now = new Date();
+    const namaFile = `JogjaWeather_${now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-')}.xlsx`;
+    XLSX.writeFile(wb, namaFile);
+  }
+
+  const exportBtn = document.getElementById('export-excel-btn');
+  if (exportBtn) exportBtn.addEventListener('click', exportWeatherToExcel);
+
+  // ==================================================================
+  // AMBIL DATA DARI BACKEND & INISIALISASI DASHBOARD
+  // ==================================================================
+  const AUTO_REFRESH_MS = 10 * 60 * 1000; // ambil ulang data tiap 10 menit
+
+  function showStatusBanner(message, tone) {
+    const wrap = document.getElementById('data-status-banner');
+    const box = wrap.querySelector('div');
+    const tones = {
+      error: 'bg-error-container text-on-error-container',
+      warn: 'bg-amber-100 text-amber-800',
+      info: 'bg-primary/10 text-primary'
+    };
+    box.className = 'rounded-xl px-4 py-2 text-body-md font-medium ' + (tones[tone] || tones.info);
+    box.textContent = message;
+    wrap.classList.remove('hidden');
+  }
+
+  function hideStatusBanner() {
+    document.getElementById('data-status-banner').classList.add('hidden');
+  }
+
+  function markLastUpdated(success) {
+    const el = document.getElementById('last-updated');
+    if (!el) return;
+    const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    el.textContent = success
+      ? `Data BMKG diperbarui pukul ${jam} · auto-refresh tiap ${AUTO_REFRESH_MS / 60000} menit`
+      : `Gagal memperbarui pukul ${jam}, menampilkan data terakhir`;
+  }
+
+  // isRefresh = true berarti ini pemanggilan berkala (bukan load pertama),
+  // jadi banner "sedang mengambil data" tidak perlu ditampilkan supaya tidak
+  // mengganggu tampilan yang sedang dilihat pengguna.
+  async function fetchWeatherData(isRefresh) {
+    if (!isRefresh) showStatusBanner('Mengambil data cuaca terbaru dari BMKG…', 'info');
+    try {
+      const response = await fetch(API_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+
+      // Kalau satu wilayah gagal diambil BMKG, tetap pakai wilayah lain yang berhasil;
+      // isi wilayah yang gagal dengan data fallback supaya UI tidak error.
+      const failedNames = [];
+      weatherData = {};
+      LOCATION_NAMES.forEach((name) => {
+        const loc = data[name];
+        if (loc && !loc.error) {
+          weatherData[name] = loc;
+        } else {
+          failedNames.push(name);
+          weatherData[name] = FALLBACK_DATA[name];
+        }
+      });
+
+      if (failedNames.length) {
+        showStatusBanner(`Data BMKG untuk ${failedNames.join(', ')} gagal diambil, menampilkan data cadangan untuk wilayah itu.`, 'warn');
+      } else {
+        hideStatusBanner();
+      }
+      markLastUpdated(true);
+    } catch (error) {
+      console.error('Gagal mengambil data cuaca dari backend:', error);
+      if (!isRefresh) weatherData = { ...FALLBACK_DATA };
+      showStatusBanner('Tidak bisa terhubung ke backend (pastikan main.py berjalan di 127.0.0.1:8000). Menampilkan data terakhir/cadangan.', 'error');
+      markLastUpdated(false);
+    }
+  }
+
+  async function initStatsDashboard() {
+    await fetchWeatherData(false);
+    createHourlyChart();
+    createWeeklyChart();
+    createWindChart();
+    createRegionChart();
+    updateDashboard(currentCity);
+    startAutoRefresh();
+  }
+
+  function startAutoRefresh() {
+    setInterval(async () => {
+      await fetchWeatherData(true);
+      // Kalau chart belum sempat dibuat (mis. gagal di load awal), lewati update tampilan
+      if (hourlyChart) updateDashboard(currentCity);
+    }, AUTO_REFRESH_MS);
+  }
+
+  initStatsDashboard();
+</script>
+
+</div>
+<!-- /#page-stats -->
+
+    <script>
+      // ===== NAVIGASI =====
+      const hamburger_menu = document.querySelector(".hamburger-menu");
+      const container = document.querySelector(".container");
+      const pageDashboard = document.getElementById("page-dashboard");
+      const pageMaps = document.getElementById("page-maps");
+      const pageStats = document.getElementById("page-stats");
+
+      hamburger_menu.addEventListener("click", () => { container.classList.toggle("active"); });
+
+      let chartsInitialized = false;
+
+      function switchPage(page) {
+        pageDashboard.classList.add("hidden");
+        pageMaps.classList.add("hidden");
+        pageStats.classList.add("hidden");
+        if (page === "dashboard") pageDashboard.classList.remove("hidden");
+        else if (page === "maps") {
+          pageMaps.classList.remove("hidden");
+          if (typeof mapsLeafletMap !== 'undefined') setTimeout(() => { mapsLeafletMap.invalidateSize(); }, 300);
+        } else if (page === "stats") {
+          pageStats.classList.remove("hidden");
+        }
+        container.classList.remove("active");
+      }
+
+      document.getElementById("menu-dashboard").addEventListener("click", (e) => { e.preventDefault(); switchPage("dashboard"); });
+      document.getElementById("menu-maps").addEventListener("click", (e) => { e.preventDefault(); switchPage("maps"); });
+      document.getElementById("menu-stats").addEventListener("click", (e) => { e.preventDefault(); switchPage("stats"); });
+      document.getElementById("logo-btn").addEventListener("click", () => { switchPage("dashboard"); });
+      document.getElementById("view-forecast-btn").addEventListener("click", () => { switchPage("maps"); });
+      document.getElementById("see-everything-btn").addEventListener("click", () => { switchPage("stats"); });
+      document.querySelectorAll(".nav-dash-link").forEach(el => el.addEventListener("click", () => { switchPage("dashboard"); }));
+      document.querySelectorAll(".nav-maps-link").forEach(el => el.addEventListener("click", () => { switchPage("maps"); }));
+      document.querySelectorAll(".nav-stats-link").forEach(el => el.addEventListener("click", () => { switchPage("stats"); }));
+
+
+      function updateStatsDate() {
+        const el = document.getElementById("stats-current-date");
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleDateString("id-ID", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      }
+      updateStatsDate();
+      setInterval(updateStatsDate, 60000);
+
+      // ===== TANGGAL & WAKTU REALTIME PADA HERO CARD =====
+      function updateHeroDateTime() {
+        const dayEl = document.getElementById("hero-day");
+        const dateEl = document.getElementById("hero-date");
+        if (!dayEl && !dateEl) return;
+        const now = new Date();
+        if (dayEl) dayEl.textContent = now.toLocaleDateString("id-ID", { weekday: "long" });
+        if (dateEl) {
+          const tanggal = now.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+          const waktu = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          dateEl.textContent = `${tanggal} · ${waktu} WIB`;
+        }
+      }
+      updateHeroDateTime();
+      setInterval(updateHeroDateTime, 1000);
+
+      // ===== BANNER SLIDER =====
+      let statsCurrentSlide = 0;
+      const statsTotalSlides = 3;
+      const statsSlider = document.getElementById("stats-banner-slider");
+      const statsDots = document.querySelectorAll(".stats-slide-dot");
+
+      function updateStatsSlider() {
+        if (!statsSlider) return;
+        statsSlider.style.transform = `translateX(-${statsCurrentSlide * 100}%)`;
+        statsDots.forEach((dot, i) => {
+          dot.style.opacity = i === statsCurrentSlide ? "1" : "0.5";
+          dot.style.width = i === statsCurrentSlide ? "1.5rem" : "0.5rem";
+        });
+      }
+      window.setStatsSlide = (i) => { statsCurrentSlide = i; updateStatsSlider(); };
+      updateStatsSlider();
+      setInterval(() => { statsCurrentSlide = (statsCurrentSlide + 1) % statsTotalSlides; updateStatsSlider(); }, 5000);
+
+    </script>
+  </body>
+</html>
